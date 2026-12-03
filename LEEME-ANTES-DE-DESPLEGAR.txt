@@ -1,22 +1,57 @@
-PORTAL MUNICIPAL DEL CUSCO - ACTUALIZACION CON FOTOGRAFIA OPCIONAL
+PORTAL MUNICIPAL DEL CUSCO — GUÍA DE DESPLIEGUE
 
-IMPORTANTE
-- La fotografía del titular es OPCIONAL. Se pueden registrar, editar y consultar registros sin subir ninguna imagen.
-- La lista administrativa debe seguir mostrándose aunque la base de datos todavía no tenga la columna foto_url.
-- El sistema detecta si existe la columna foto_url. Si no existe, conserva el funcionamiento anterior y devuelve foto_url vacío.
-- Para habilitar el guardado de fotografías, ejecuta una sola vez el archivo database/001-add-foto-url.sql en la consola SQL de la base de datos Neon conectada al proyecto.
-- BLOB_READ_WRITE_TOKEN solo es necesario cuando se selecciona una fotografía. Si no se adjunta foto, no se llama al servicio Blob.
+ESTE PROYECTO CONSERVA LA APLICACIÓN EXISTENTE.
+No crear otro proyecto de Vercel ni otra base de datos.
+No borrar registros ni reemplazar DATABASE_URL.
 
-PASOS RECOMENDADOS
-1. Conserva una copia de seguridad de la base de datos antes de cualquier cambio.
-2. Sube el contenido de este ZIP al repositorio GitHub existente, respetando las carpetas.
-3. Espera a que Vercel termine el despliegue.
-4. Comprueba /admin: deben aparecer los registros guardados y el formulario debe permitir guardar sin fotografía.
-5. Para usar fotografías, crea un almacenamiento Vercel Blob, conecta el token BLOB_READ_WRITE_TOKEN al proyecto y ejecuta database/001-add-foto-url.sql en Neon.
-6. Vuelve a desplegar si modificaste variables de entorno.
+COMPORTAMIENTO
+- La fotografía es opcional.
+- Se pueden guardar registros sin seleccionar fotografía.
+- Si se selecciona una fotografía, se sube a Vercel Blob.
+- La lista administrativa se carga desde la base de datos Neon.
+- El resultado público muestra la fotografía cuando el registro tiene foto_url.
+
+PASOS OBLIGATORIOS PARA HABILITAR FOTOGRAFÍAS
+
+1. VERCEL BLOB
+   - En Vercel > Storage, abre el Blob Store conectado a muni-cusco-consulta.
+   - Comprueba que esté conectado al proyecto muni-cusco-consulta.
+   - Debe existir la variable BLOB_READ_WRITE_TOKEN en Production y Preview.
+   - No copies ni compartas el valor del token.
+
+2. BASE DE DATOS NEON
+   - Abre la base de datos Neon que YA utiliza este proyecto.
+   - En SQL Editor, ejecuta una sola vez el contenido de:
+     database/001-add-foto-url.sql
+   - El SQL agrega la columna foto_url sin borrar ni modificar los registros existentes.
+   - No crees una base de datos nueva.
+
+3. GITHUB
+   - Sube el contenido de este ZIP al repositorio existente:
+     palominolilith-lgtm/muni-cusco-consulta
+   - Conserva la estructura de carpetas.
+   - No subas el ZIP como un único archivo dentro del repositorio.
+   - No elimines archivos de configuración ni variables existentes.
+
+4. VERCEL
+   - Espera que el despliegue de la rama principal termine en estado Ready.
+   - Si acabas de conectar Blob o modificar variables, despliega nuevamente.
+   - No hace falta iniciar un proyecto nuevo.
+
+5. PRUEBAS
+   - Entra a /admin y comprueba que aparezca la lista anterior.
+   - Registra un registro de prueba SIN fotografía.
+   - Registra otro registro de prueba CON fotografía.
+   - Comprueba que ambos aparezcan en la lista.
+   - Busca el registro con fotografía en /consulta y comprueba que se muestre.
 
 VARIABLES DE ENTORNO
-Las variables existentes del proyecto deben conservarse (DATABASE_URL, credenciales de administración y variables Upstash/Redis utilizadas por el límite de consultas).
-BLOB_READ_WRITE_TOKEN es opcional para registros sin foto y obligatorio únicamente para subir imágenes.
+Conservar las variables actuales, especialmente DATABASE_URL, ADMIN_USER,
+ADMIN_PASSWORD, AUTH_SECRET y las variables Upstash/Redis que ya use el proyecto.
+BLOB_READ_WRITE_TOKEN se necesita únicamente para subir fotografías.
 
-NO BORRES NI REEMPLACES LA BASE DE DATOS. La migración SQL agrega una columna nullable y no elimina registros existentes.
+SEGURIDAD
+- No publicar tokens ni contraseñas.
+- No borrar la base de datos.
+- No eliminar los registros existentes.
+- No revocar el token de Blob mientras la aplicación lo esté utilizando.
