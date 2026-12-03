@@ -1,8 +1,8 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "Consulta Municipal | Municipalidad de Cusco",
-  description: "Portal demostrativo de consultas municipales y registro administrativo.",
+  title: "Portal de Consultas | Municipalidad Provincial del Cusco",
+  description: "Portal digital de consultas municipales, historia, patrimonio y tradiciones del Cusco.",
   robots: { index: true, follow: true }
 };
 

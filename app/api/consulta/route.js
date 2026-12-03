@@ -63,7 +63,8 @@ async function buscarRegistro(tipo, valor) {
         fecha_revalidacion,
         tipo,
         estado,
-        fecha
+        fecha,
+        foto_url
       FROM registros
       WHERE LOWER(TRIM(codigo)) = LOWER(TRIM(${consulta}))
       ORDER BY id DESC
@@ -92,7 +93,8 @@ async function buscarRegistro(tipo, valor) {
         fecha_revalidacion,
         tipo,
         estado,
-        fecha
+        fecha,
+        foto_url
       FROM registros
       WHERE LOWER(TRIM(dni)) = LOWER(TRIM(${consulta}))
          OR (
@@ -125,7 +127,8 @@ async function buscarRegistro(tipo, valor) {
         fecha_revalidacion,
         tipo,
         estado,
-        fecha
+        fecha,
+        foto_url
       FROM registros
       WHERE LOWER(TRIM(ce)) = LOWER(TRIM(${consulta}))
          OR (
@@ -158,7 +161,8 @@ async function buscarRegistro(tipo, valor) {
         fecha_revalidacion,
         tipo,
         estado,
-        fecha
+        fecha,
+        foto_url
       FROM registros
       WHERE LOWER(TRIM(codigo_licencia)) = LOWER(TRIM(${consulta}))
       ORDER BY id DESC

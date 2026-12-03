@@ -15,7 +15,8 @@ const empty = {
   fecha_revalidacion: "",
   tipo: "Licencia",
   estado: "Activo",
-  fecha: ""
+  fecha: "",
+  foto_url: ""
 };
 
 export default function Admin() {
@@ -24,6 +25,10 @@ export default function Admin() {
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState("");
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   async function load() {
     try {
@@ -70,6 +75,22 @@ export default function Admin() {
 
     try {
       setError("");
+      setSaving(true);
+
+      let fotoUrl = removePhoto ? "" : form.foto_url;
+      if (photoFile) {
+        const uploadData = new FormData();
+        uploadData.append("foto", photoFile);
+        const uploadResponse = await fetch("/api/upload", {
+          method: "POST",
+          body: uploadData
+        });
+        const uploadResult = await uploadResponse.json();
+        if (!uploadResponse.ok || !uploadResult.ok) {
+          throw new Error(uploadResult.message || "No se pudo subir la fotografía.");
+        }
+        fotoUrl = uploadResult.url;
+      }
 
       const nombreCompleto =
         `${form.apellidos} ${form.nombres}`.trim();
@@ -79,6 +100,7 @@ export default function Admin() {
 
       const payload = {
         ...form,
+        foto_url: fotoUrl || null,
         nombre: nombreSistema
       };
 
@@ -106,6 +128,9 @@ export default function Admin() {
 
       setForm(empty);
       setEditing(null);
+      setPhotoFile(null);
+      setPhotoPreview("");
+      setRemovePhoto(false);
 
       await load();
     } catch (err) {
@@ -114,6 +139,8 @@ export default function Admin() {
       setError(
         err.message || "Error al guardar."
       );
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -185,8 +212,12 @@ export default function Admin() {
       estado: x.estado || "Activo",
       fecha: x.fecha
         ? String(x.fecha).slice(0, 10)
-        : ""
+        : "",
+      foto_url: x.foto_url || ""
     });
+    setPhotoFile(null);
+    setPhotoPreview(x.foto_url || "");
+    setRemovePhoto(false);
 
     window.scrollTo({
       top: 0,
@@ -197,6 +228,9 @@ export default function Admin() {
   function cancelEdit() {
     setEditing(null);
     setForm(empty);
+    setPhotoFile(null);
+    setPhotoPreview("");
+    setRemovePhoto(false);
     setError("");
   }
 
@@ -485,13 +519,39 @@ export default function Admin() {
             </option>
           </select>
 
+          <div className="admin-photo-field">
+            <label htmlFor="foto-registro">Fotografía del titular (JPG, PNG o WEBP · máximo 4 MB)</label>
+            <input
+              id="foto-registro"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                const file = e.target.files?.[0] || null;
+                setPhotoFile(file);
+                setRemovePhoto(false);
+                setPhotoPreview(file ? URL.createObjectURL(file) : (form.foto_url || ""));
+              }}
+            />
+            {photoPreview && (
+              <div className="admin-photo-preview">
+                <img src={photoPreview} alt="Vista previa de fotografía" />
+                <button type="button" className="link danger" onClick={() => {
+                  setPhotoFile(null);
+                  setPhotoPreview("");
+                  setRemovePhoto(true);
+                  updateField("foto_url", "");
+                }}>Quitar fotografía</button>
+              </div>
+            )}
+            <small>La fotografía se mostrará en el resultado público de la consulta. Sube únicamente imágenes autorizadas para su publicación.</small>
+          </div>
+
           <button
             className="btn primary"
             type="submit"
+            disabled={saving}
           >
-            {editing
-              ? "Guardar cambios"
-              : "Agregar registro"}
+            {saving ? "Guardando..." : editing ? "Guardar cambios" : "Agregar registro"}
           </button>
 
           {editing && (
@@ -509,6 +569,7 @@ export default function Admin() {
           <table>
             <thead>
               <tr>
+                <th>Foto</th>
                 <th>Ficha</th>
                 <th>Apellidos</th>
                 <th>Nombres</th>
@@ -527,13 +588,16 @@ export default function Admin() {
             <tbody>
               {items.length === 0 ? (
                 <tr>
-                  <td colSpan="12">
+                  <td colSpan="13">
                     No hay registros todavía.
                   </td>
                 </tr>
               ) : (
                 items.map((x) => (
                   <tr key={x.id}>
+                    <td>
+                      {x.foto_url ? <img className="admin-table-photo" src={x.foto_url} alt="Foto del titular" /> : "—"}
+                    </td>
                     <td>
                       <b>
                         {x.codigo}

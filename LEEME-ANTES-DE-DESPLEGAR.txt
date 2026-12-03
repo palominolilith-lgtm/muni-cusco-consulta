@@ -1,0 +1,45 @@
+PORTAL DE CONSULTAS MUNICIPALES - VERSION MEJORADA
+
+IMPORTANTE: Esta versión conserva el proyecto existente. No crea una aplicación nueva.
+
+1. EXTRAER EL ZIP
+   Descomprime la carpeta y abre el proyecto en tu editor habitual.
+
+2. INSTALAR DEPENDENCIAS
+   En la terminal, dentro de la carpeta del proyecto, ejecuta:
+   npm install
+
+3. ACTUALIZAR NEON (NECESARIO PARA LA FOTOGRAFÍA)
+   - Entra a tu proyecto de Neon.
+   - Abre SQL Editor.
+   - Copia y ejecuta el contenido de:
+     database/001-add-foto-url.sql
+   - La instrucción agrega una columna opcional. No borra registros existentes.
+
+4. ACTIVAR VERCEL BLOB
+   - En Vercel abre el proyecto y entra a Storage.
+   - Crea un almacenamiento Blob con acceso Public para las fotografías que deban mostrarse en la consulta pública.
+   - Copia el token de lectura/escritura.
+   - En Settings > Environment Variables agrega:
+     BLOB_READ_WRITE_TOKEN = (el token que te entrega Vercel Blob)
+   - Conserva las variables actuales de Neon, Upstash y administración. No las reemplaces.
+
+5. DESPLEGAR
+   - Sube los archivos actualizados a la rama main del mismo repositorio.
+   - Vercel iniciará un nuevo despliegue.
+   - Si trabajas localmente, ejecuta npm run build para revisar la compilación.
+
+6. SUBIR FOTOGRAFÍA DESDE EL PANEL
+   - Ingresa al panel administrativo como siempre.
+   - Crea un registro o pulsa Editar.
+   - En Fotografía del titular, selecciona JPG, PNG o WEBP (máximo 4 MB).
+   - Guarda el registro.
+   - La foto se almacenará en Vercel Blob y se mostrará en el resultado público de la consulta.
+   - Si editas el registro, puedes reemplazar o quitar la foto.
+
+7. NOTAS IMPORTANTES
+   - Las cuatro modalidades de consulta se mantienen: código, DNI, CE y licencia.
+   - Los registros antiguos siguen sin foto hasta que se les agregue una desde el panel.
+   - La fotografía es opcional.
+   - Las fotografías subidas al Blob público podrán ser vistas por cualquier persona que tenga el enlace y aparecerán en el resultado público. Publica únicamente imágenes con autorización y base legal.
+   - La instalación de dependencias y la compilación final deben realizarse en tu entorno con acceso a npm y con las variables de entorno configuradas.

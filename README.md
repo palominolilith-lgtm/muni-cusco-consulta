@@ -1,43 +1,61 @@
-# Muni Cusco Consulta — starter profesional para Vercel
+# Portal de Consultas Municipales — Cusco
 
-Proyecto demostrativo en Next.js 14 para iniciar un portal de consultas municipales.
+Aplicación Next.js 14 para el portal público de consultas y la administración privada de registros. Mantiene las cuatro modalidades de consulta existentes: código de registro, DNI, carné de extranjería y número de licencia.
 
-## Incluye
+## Funciones
 
-- Página pública profesional.
-- `/consulta`: consulta por código.
-- `/admin`: CRUD demostrativo de registros.
-- API REST:
-  - `GET /api/consulta?q=MC-0001`
-  - `GET /api/registros`
-  - `POST /api/registros`
-  - `PUT /api/registros/:id`
-  - `DELETE /api/registros/:id`
-- Diseño responsive.
-- Metadata SEO básica.
-- Estructura preparada para reemplazar el almacenamiento temporal por una base de datos.
+- Portal público responsive con identidad visual inspirada en el Cusco: guinda, dorado, tonos piedra y tipografía editorial.
+- Secciones de patrimonio, historia, tradiciones y relatos tradicionales.
+- Consulta pública por código, DNI, CE y licencia.
+- Resultado con titular, documento, registro, licencia, categoría, fechas y estado.
+- Fotografía opcional del titular asociada al registro y mostrada en el resultado público.
+- Panel administrativo protegido con inicio de sesión, creación, edición y eliminación de registros.
+- Fotografías almacenadas en Vercel Blob y URL guardada en Neon PostgreSQL.
+- Límite de intentos de acceso y consultas mediante Upstash Redis.
 
-## Importante antes de producción
+## Requisitos y variables de entorno
 
-Los datos actuales son ficticios y el almacenamiento está en memoria. En Vercel, las funciones serverless no deben usar este almacenamiento como base de datos permanente.
+Configura en Vercel (y en `.env.local` para desarrollo):
 
-Para una versión real y autorizada, conectar una base de datos (por ejemplo PostgreSQL/Supabase/Neon), implementar autenticación de administrador, autorización por roles, validación de entrada, rate limiting, logs y gestión segura de secretos mediante variables de entorno.
+- `DATABASE_URL`: conexión de Neon PostgreSQL.
+- `KV_REST_API_URL` y `KV_REST_API_TOKEN`: Upstash Redis para los límites de solicitudes.
+- `ADMIN_USER` y `ADMIN_PASSWORD`: credenciales del administrador.
+- `AUTH_SECRET`: secreto largo y aleatorio para firmar sesiones.
+- `BLOB_READ_WRITE_TOKEN`: token de Vercel Blob para guardar fotografías.
 
-También reemplazar el nombre y branding por la entidad que corresponda y publicar únicamente información que la entidad esté autorizada a exponer.
+Consulta `.env.example` para ver los nombres exactos. No publiques valores secretos ni los subas a GitHub.
 
-## Ejecutar
+## Actualización necesaria de la base de datos
+
+Antes de desplegar esta versión, abre la consola SQL de Neon y ejecuta una sola vez: `database/001-add-foto-url.sql`. Esta migración agrega la columna opcional `foto_url`; no elimina ni modifica los registros existentes.
+
+## Instalación y ejecución
 
 ```bash
 npm install
 npm run dev
 ```
 
-Abrir `http://localhost:3000`.
+Abre `http://localhost:3000`. Para compilar: `npm run build`.
 
-## Desplegar en Vercel
+## Carga de fotografías
 
-1. Subir este proyecto a GitHub.
-2. Importar el repositorio en Vercel.
-3. Framework: Next.js.
-4. Deploy.
-5. Para producción, añadir las variables de entorno de la base de datos y autenticación cuando se conecten esos servicios.
+Desde el panel privado, selecciona una imagen JPG, PNG o WEBP de hasta 4 MB. La imagen se sube a Vercel Blob cuando guardas el registro. Si no se configura `BLOB_READ_WRITE_TOKEN`, la carga se rechazará con un mensaje; los demás datos y consultas siguen funcionando. La fotografía es opcional.
+
+**Privacidad:** la fotografía y los datos mostrados por la consulta pública deben contar con autorización y base legal para su publicación. Evita subir documentos de identidad completos o imágenes que revelen datos que no deban difundirse.
+
+## Despliegue en Vercel
+
+1. Actualiza las variables de entorno indicadas.
+2. Ejecuta la migración SQL en Neon.
+3. Instala dependencias con `npm install`.
+4. Ejecuta `npm run build` y corrige cualquier error de configuración.
+5. Publica en la rama `main` para que Vercel realice el despliegue.
+
+## Fuentes de contexto cultural
+
+- UNESCO, Ciudad del Cusco: https://whc.unesco.org/es/list/273/
+- Gerencia del Centro Histórico del Cusco: https://centrohistorico.cusco.gob.pe/requisitos/
+- Fotografía de portada: Angel Joaquín Olivera Zuniga, “Plaza de armas de Cusco.jpg”, Wikimedia Commons, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Plaza_de_armas_de_Cusco.jpg
+
+Los textos culturales son informativos. Los requisitos, tarifas y trámites deben verificarse en los canales oficiales antes de publicarse como información vigente.

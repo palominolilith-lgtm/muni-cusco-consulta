@@ -518,15 +518,17 @@ export default function ConsultaPage() {
 
             </div>
 
-            <div className="holder">
-              <span>INFORMACIÓN DEL TITULAR</span>
-
-              <h4>
-                {apellidos !== "—" ? apellidos : nombres}
-              </h4>
-
-              {apellidos !== "—" && registro.nombres && (
-                <p>{registro.nombres}</p>
+            <div className="holder-with-photo">
+              <div className="holder">
+                <span>INFORMACIÓN DEL TITULAR</span>
+                <h4>{apellidos !== "—" ? apellidos : nombres}</h4>
+                {apellidos !== "—" && registro.nombres && <p>{registro.nombres}</p>}
+              </div>
+              {registro.foto_url && (
+                <figure className="holder-photo">
+                  <img src={registro.foto_url} alt="Fotografía registrada del titular" />
+                  <figcaption>FOTOGRAFÍA REGISTRADA</figcaption>
+                </figure>
               )}
             </div>
 
@@ -1681,6 +1683,20 @@ export default function ConsultaPage() {
           background: #c9372c;
         }
 
+        .holder-with-photo {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 24px;
+          border-bottom: 1px solid #e8e1dc;
+          padding-right: 24px;
+        }
+
+        .holder-with-photo .holder { flex: 1; border-bottom: 0; }
+        .holder-photo { width: 104px; flex: 0 0 104px; margin: 15px 0; text-align: center; }
+        .holder-photo img { display: block; width: 100%; height: 126px; object-fit: cover; object-position: center top; border: 1px solid #e4d9cd; background: #f7f4ef; }
+        .holder-photo figcaption { margin-top: 6px; color: #8a7968; font-size: 7px; font-weight: 800; letter-spacing: .12em; }
+
         .holder {
           padding: 23px 27px;
           border-bottom: 1px solid #eee5e0;
@@ -2400,6 +2416,13 @@ export default function ConsultaPage() {
             padding: 10px;
           }
 
+        }
+
+        @media (max-width: 600px) {
+          .holder-with-photo { align-items: flex-start; gap: 10px; padding-right: 12px; }
+          .holder-with-photo .holder { padding: 20px 14px; }
+          .holder-photo { width: 82px; flex-basis: 82px; }
+          .holder-photo img { height: 104px; }
         }
 
       `}</style>
