@@ -1,45 +1,22 @@
-PORTAL DE CONSULTAS MUNICIPALES - VERSION MEJORADA
+PORTAL MUNICIPAL DEL CUSCO - ACTUALIZACION CON FOTOGRAFIA OPCIONAL
 
-IMPORTANTE: Esta versión conserva el proyecto existente. No crea una aplicación nueva.
+IMPORTANTE
+- La fotografía del titular es OPCIONAL. Se pueden registrar, editar y consultar registros sin subir ninguna imagen.
+- La lista administrativa debe seguir mostrándose aunque la base de datos todavía no tenga la columna foto_url.
+- El sistema detecta si existe la columna foto_url. Si no existe, conserva el funcionamiento anterior y devuelve foto_url vacío.
+- Para habilitar el guardado de fotografías, ejecuta una sola vez el archivo database/001-add-foto-url.sql en la consola SQL de la base de datos Neon conectada al proyecto.
+- BLOB_READ_WRITE_TOKEN solo es necesario cuando se selecciona una fotografía. Si no se adjunta foto, no se llama al servicio Blob.
 
-1. EXTRAER EL ZIP
-   Descomprime la carpeta y abre el proyecto en tu editor habitual.
+PASOS RECOMENDADOS
+1. Conserva una copia de seguridad de la base de datos antes de cualquier cambio.
+2. Sube el contenido de este ZIP al repositorio GitHub existente, respetando las carpetas.
+3. Espera a que Vercel termine el despliegue.
+4. Comprueba /admin: deben aparecer los registros guardados y el formulario debe permitir guardar sin fotografía.
+5. Para usar fotografías, crea un almacenamiento Vercel Blob, conecta el token BLOB_READ_WRITE_TOKEN al proyecto y ejecuta database/001-add-foto-url.sql en Neon.
+6. Vuelve a desplegar si modificaste variables de entorno.
 
-2. INSTALAR DEPENDENCIAS
-   En la terminal, dentro de la carpeta del proyecto, ejecuta:
-   npm install
+VARIABLES DE ENTORNO
+Las variables existentes del proyecto deben conservarse (DATABASE_URL, credenciales de administración y variables Upstash/Redis utilizadas por el límite de consultas).
+BLOB_READ_WRITE_TOKEN es opcional para registros sin foto y obligatorio únicamente para subir imágenes.
 
-3. ACTUALIZAR NEON (NECESARIO PARA LA FOTOGRAFÍA)
-   - Entra a tu proyecto de Neon.
-   - Abre SQL Editor.
-   - Copia y ejecuta el contenido de:
-     database/001-add-foto-url.sql
-   - La instrucción agrega una columna opcional. No borra registros existentes.
-
-4. ACTIVAR VERCEL BLOB
-   - En Vercel abre el proyecto y entra a Storage.
-   - Crea un almacenamiento Blob con acceso Public para las fotografías que deban mostrarse en la consulta pública.
-   - Copia el token de lectura/escritura.
-   - En Settings > Environment Variables agrega:
-     BLOB_READ_WRITE_TOKEN = (el token que te entrega Vercel Blob)
-   - Conserva las variables actuales de Neon, Upstash y administración. No las reemplaces.
-
-5. DESPLEGAR
-   - Sube los archivos actualizados a la rama main del mismo repositorio.
-   - Vercel iniciará un nuevo despliegue.
-   - Si trabajas localmente, ejecuta npm run build para revisar la compilación.
-
-6. SUBIR FOTOGRAFÍA DESDE EL PANEL
-   - Ingresa al panel administrativo como siempre.
-   - Crea un registro o pulsa Editar.
-   - En Fotografía del titular, selecciona JPG, PNG o WEBP (máximo 4 MB).
-   - Guarda el registro.
-   - La foto se almacenará en Vercel Blob y se mostrará en el resultado público de la consulta.
-   - Si editas el registro, puedes reemplazar o quitar la foto.
-
-7. NOTAS IMPORTANTES
-   - Las cuatro modalidades de consulta se mantienen: código, DNI, CE y licencia.
-   - Los registros antiguos siguen sin foto hasta que se les agregue una desde el panel.
-   - La fotografía es opcional.
-   - Las fotografías subidas al Blob público podrán ser vistas por cualquier persona que tenga el enlace y aparecerán en el resultado público. Publica únicamente imágenes con autorización y base legal.
-   - La instalación de dependencias y la compilación final deben realizarse en tu entorno con acceso a npm y con las variables de entorno configuradas.
+NO BORRES NI REEMPLACES LA BASE DE DATOS. La migración SQL agrega una columna nullable y no elimina registros existentes.

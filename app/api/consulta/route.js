@@ -10,6 +10,19 @@ if (!process.env.DATABASE_URL) {
 }
 
 const sql = neon(process.env.DATABASE_URL);
+let photoColumnCache = null;
+let photoColumnCheckedAt = 0;
+async function hasPhotoColumn() {
+  const now = Date.now();
+  if (photoColumnCache !== null && now - photoColumnCheckedAt < 60_000) return photoColumnCache;
+  const result = await sql`
+    SELECT EXISTS (SELECT 1 FROM information_schema.columns
+      WHERE table_schema = current_schema() AND table_name = 'registros' AND column_name = 'foto_url') AS present
+  `;
+  photoColumnCache = Boolean(result[0]?.present);
+  photoColumnCheckedAt = now;
+  return photoColumnCache;
+}
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL,
@@ -43,9 +56,10 @@ function cleanValue(value) {
 
 async function buscarRegistro(tipo, valor) {
   const consulta = cleanValue(valor);
+  const withPhoto = await hasPhotoColumn();
 
   if (tipo === "codigo") {
-    const rows = await sql`
+    const rows = withPhoto ? await sql`
       SELECT
         id::text AS id,
         codigo,
@@ -69,13 +83,37 @@ async function buscarRegistro(tipo, valor) {
       WHERE LOWER(TRIM(codigo)) = LOWER(TRIM(${consulta}))
       ORDER BY id DESC
       LIMIT 1
+    ` : await sql`
+      SELECT
+        id::text AS id,
+        codigo,
+        nombre,
+        apellidos,
+        nombres,
+        dni,
+        ce,
+        tipo_documento,
+        numero_documento,
+        codigo_licencia,
+        clase_categoria,
+        fecha_expedicion,
+        fecha_vencimiento,
+        fecha_revalidacion,
+        tipo,
+        estado,
+        fecha,
+        NULL::text AS foto_url
+      FROM registros
+      WHERE LOWER(TRIM(codigo)) = LOWER(TRIM(${consulta}))
+      ORDER BY id DESC
+      LIMIT 1
     `;
 
     return rows[0] || null;
   }
 
   if (tipo === "dni") {
-    const rows = await sql`
+    const rows = withPhoto ? await sql`
       SELECT
         id::text AS id,
         codigo,
@@ -103,13 +141,41 @@ async function buscarRegistro(tipo, valor) {
          )
       ORDER BY id DESC
       LIMIT 1
+    ` : await sql`
+      SELECT
+        id::text AS id,
+        codigo,
+        nombre,
+        apellidos,
+        nombres,
+        dni,
+        ce,
+        tipo_documento,
+        numero_documento,
+        codigo_licencia,
+        clase_categoria,
+        fecha_expedicion,
+        fecha_vencimiento,
+        fecha_revalidacion,
+        tipo,
+        estado,
+        fecha,
+        NULL::text AS foto_url
+      FROM registros
+      WHERE LOWER(TRIM(dni)) = LOWER(TRIM(${consulta}))
+         OR (
+           LOWER(TRIM(tipo_documento)) = 'dni'
+           AND LOWER(TRIM(numero_documento)) = LOWER(TRIM(${consulta}))
+         )
+      ORDER BY id DESC
+      LIMIT 1
     `;
 
     return rows[0] || null;
   }
 
   if (tipo === "ce") {
-    const rows = await sql`
+    const rows = withPhoto ? await sql`
       SELECT
         id::text AS id,
         codigo,
@@ -137,13 +203,41 @@ async function buscarRegistro(tipo, valor) {
          )
       ORDER BY id DESC
       LIMIT 1
+    ` : await sql`
+      SELECT
+        id::text AS id,
+        codigo,
+        nombre,
+        apellidos,
+        nombres,
+        dni,
+        ce,
+        tipo_documento,
+        numero_documento,
+        codigo_licencia,
+        clase_categoria,
+        fecha_expedicion,
+        fecha_vencimiento,
+        fecha_revalidacion,
+        tipo,
+        estado,
+        fecha,
+        NULL::text AS foto_url
+      FROM registros
+      WHERE LOWER(TRIM(ce)) = LOWER(TRIM(${consulta}))
+         OR (
+           LOWER(TRIM(tipo_documento)) IN ('ce', 'carné de extranjería', 'carne de extranjeria')
+           AND LOWER(TRIM(numero_documento)) = LOWER(TRIM(${consulta}))
+         )
+      ORDER BY id DESC
+      LIMIT 1
     `;
 
     return rows[0] || null;
   }
 
   if (tipo === "licencia") {
-    const rows = await sql`
+    const rows = withPhoto ? await sql`
       SELECT
         id::text AS id,
         codigo,
@@ -163,6 +257,30 @@ async function buscarRegistro(tipo, valor) {
         estado,
         fecha,
         foto_url
+      FROM registros
+      WHERE LOWER(TRIM(codigo_licencia)) = LOWER(TRIM(${consulta}))
+      ORDER BY id DESC
+      LIMIT 1
+    ` : await sql`
+      SELECT
+        id::text AS id,
+        codigo,
+        nombre,
+        apellidos,
+        nombres,
+        dni,
+        ce,
+        tipo_documento,
+        numero_documento,
+        codigo_licencia,
+        clase_categoria,
+        fecha_expedicion,
+        fecha_vencimiento,
+        fecha_revalidacion,
+        tipo,
+        estado,
+        fecha,
+        NULL::text AS foto_url
       FROM registros
       WHERE LOWER(TRIM(codigo_licencia)) = LOWER(TRIM(${consulta}))
       ORDER BY id DESC
