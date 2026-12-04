@@ -23,6 +23,8 @@ Configura en Vercel (y en `.env.local` para desarrollo):
 - `AUTH_SECRET`: secreto largo y aleatorio para firmar sesiones.
 - `BLOB_READ_WRITE_TOKEN`: token de Vercel Blob para guardar fotografías.
 
+El archivo `.env.example` contiene únicamente nombres y valores de ejemplo; no contiene credenciales reales. Para desarrollo local, cópialo como `.env.local` y completa los valores sin subir `.env.local` a GitHub.
+
 Consulta `.env.example` para ver los nombres exactos. No publiques valores secretos ni los subas a GitHub.
 
 ## Actualización necesaria de la base de datos
@@ -44,6 +46,10 @@ Desde el panel privado, selecciona una imagen JPG, PNG o WEBP de hasta 4 MB. La 
 
 **Privacidad:** la fotografía y los datos mostrados por la consulta pública deben contar con autorización y base legal para su publicación. Evita subir documentos de identidad completos o imágenes que revelen datos que no deban difundirse.
 
+## Dirección del portal en Vercel
+
+La dirección solicitada es `https://municuscoconsulta-gob-pe.vercel.app`. Esta dirección se configura en el proyecto existente desde Vercel; no se puede fijar ni reservar desde el código. Sigue los pasos de `CONFIGURAR-DOMINIO-VERCEL.txt`. Primero comprueba que el nombre esté disponible y conserva el dominio anterior hasta probar el nuevo. No crees otro proyecto ni cambies las conexiones actuales.
+
 ## Despliegue en Vercel
 
 1. Actualiza las variables de entorno indicadas.
@@ -59,3 +65,9 @@ Desde el panel privado, selecciona una imagen JPG, PNG o WEBP de hasta 4 MB. La 
 - Fotografía de portada: Angel Joaquín Olivera Zuniga, “Plaza de armas de Cusco.jpg”, Wikimedia Commons, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Plaza_de_armas_de_Cusco.jpg
 
 Los textos culturales son informativos. Los requisitos, tarifas y trámites deben verificarse en los canales oficiales antes de publicarse como información vigente.
+
+## Vista previa al compartir
+
+El proyecto incluye `app/opengraph-image.png` y metadatos Open Graph/Twitter en `app/layout.js` para mostrar una tarjeta institucional al compartir el portal en aplicaciones compatibles. La imagen utiliza el recurso `public/escudo-cusco.png` que ya formaba parte del proyecto.
+
+La vista previa solo podrá cargarse desde WhatsApp cuando el despliegue esté publicado y el dominio configurado sea accesible públicamente. Algunas aplicaciones pueden mantener en caché una vista previa anterior durante un tiempo.

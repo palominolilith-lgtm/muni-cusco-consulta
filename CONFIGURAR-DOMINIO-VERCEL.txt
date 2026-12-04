@@ -1,0 +1,57 @@
+PORTAL MUNICIPAL DEL CUSCO — CONFIGURAR LA DIRECCIÓN DE VERCEL
+
+Dirección solicitada:
+https://municuscoconsulta-gob-pe.vercel.app
+
+IMPORTANTE
+La dirección .vercel.app no se configura dentro del código ni del ZIP.
+Vercel la asigna a partir del proyecto y la disponibilidad global del nombre.
+No se puede garantizar que esté libre hasta comprobarlo en la cuenta de Vercel.
+
+NO crear un proyecto nuevo. Se debe conservar el proyecto existente
+muni-cusco-consulta, su conexión GitHub, las variables de entorno, Neon y Blob.
+
+PASOS EN EL PROYECTO EXISTENTE
+
+1. Entra en Vercel y abre el proyecto actual muni-cusco-consulta.
+2. Abre Settings > General.
+3. En Project Name, intenta cambiar el nombre a:
+   municuscoconsulta-gob-pe
+4. Guarda el cambio.
+5. Abre Settings > Domains.
+6. Comprueba si aparece municuscoconsulta-gob-pe.vercel.app.
+   Si Vercel permite añadirlo, asígnalo a la rama de producción (main).
+7. Conserva el dominio anterior hasta comprobar que el nuevo abre correctamente.
+8. Abre el nuevo dominio en una ventana privada y prueba:
+   - Página principal
+   - /consulta
+   - Inicio de sesión en /admin/login
+   - Alta de un registro de prueba sin foto
+   - Alta de un registro de prueba con foto
+   - Consulta pública del registro de prueba
+
+SI EL NOMBRE NO ESTÁ DISPONIBLE
+Vercel asigna los dominios vercel.app por orden de disponibilidad.
+Si el nombre está ocupado, no se puede reclamar desde el código. Elige una
+variación disponible o utiliza un dominio propio que controles.
+
+SEGURIDAD Y CONTINUIDAD
+- No crees otra base de datos Neon.
+- No cambies DATABASE_URL.
+- No borres registros.
+- No desconectes Vercel Blob.
+- No elimines variables de entorno existentes.
+- No compartas capturas que muestren los valores de tokens o contraseñas.
+
+DOCUMENTACIÓN OFICIAL
+Cambio del nombre del proyecto:
+https://vercel.com/kb/guide/how-do-i-change-the-name-of-my-vercel-project
+
+Configuración de dominios:
+https://vercel.com/docs/domains/working-with-domains
+
+VISTA PREVIA AL COMPARTIR POR WHATSAPP
+- El proyecto incluye una imagen Open Graph institucional en app/opengraph-image.png.
+- La vista previa usa el escudo que ya estaba en public/escudo-cusco.png.
+- Después de desplegar y activar el nuevo dominio, comparte la URL completa para que WhatsApp pueda leer los metadatos.
+- WhatsApp puede conservar temporalmente una vista previa anterior en caché; si no se actualiza enseguida, vuelve a probar más tarde.

@@ -38,7 +38,13 @@ PASOS OBLIGATORIOS PARA HABILITAR FOTOGRAFÍAS
    - Si acabas de conectar Blob o modificar variables, despliega nuevamente.
    - No hace falta iniciar un proyecto nuevo.
 
-5. PRUEBAS
+5. DOMINIO VERCEL
+   - La dirección solicitada es municuscoconsulta-gob-pe.vercel.app.
+   - Configúrala en el proyecto EXISTENTE siguiendo CONFIGURAR-DOMINIO-VERCEL.txt.
+   - Vercel debe confirmar que el nombre esté disponible.
+   - Conserva el dominio anterior hasta verificar el nuevo.
+
+6. PRUEBAS
    - Entra a /admin y comprueba que aparezca la lista anterior.
    - Registra un registro de prueba SIN fotografía.
    - Registra otro registro de prueba CON fotografía.
