@@ -22,12 +22,6 @@ const tipos = [
     icono: "▤",
   },
   {
-    id: "cpp",
-    titulo: "CPP",
-    descripcion: "Consulta disponible",
-    icono: "▤",
-  },
-  {
     id: "licencia",
     titulo: "Licencia",
     descripcion: "Consulta disponible",
@@ -50,11 +44,6 @@ const textos = {
     label: "Número de carné de extranjería",
     placeholder: "Ejemplo: 006310958",
     ayuda: "Ingresa el número de tu carné de extranjería.",
-  },
-  cpp: {
-    label: "Número de CPP",
-    placeholder: "Ingresa el número de CPP",
-    ayuda: "Ingresa el número de tu Carné de Permiso Temporal de Permanencia.",
   },
   licencia: {
     label: "Número de licencia",
@@ -136,20 +125,18 @@ export default function ConsultaPage() {
   const [loading, setLoading] = useState(false);
   const [servicioActivo, setServicioActivo] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [tipoFicha, setTipoFicha] = useState("dni");
-  const [valorFicha, setValorFicha] = useState("");
-  const [fichaRegistro, setFichaRegistro] = useState(null);
-  const [fichaError, setFichaError] = useState("");
-  const [fichaLoading, setFichaLoading] = useState(false);
+  // Estado independiente para la consulta adicional de licencia.
+  const [licenciaDocumento, setLicenciaDocumento] = useState("");
+  const [licenciaRegistro, setLicenciaRegistro] = useState(null);
+  const [licenciaError, setLicenciaError] = useState("");
+  const [licenciaLoading, setLicenciaLoading] = useState(false);
+  const [licenciaTab, setLicenciaTab] = useState("documentos");
 
   function cambiarTipo(nuevoTipo) {
     setTipo(nuevoTipo);
     setValor("");
     setRegistro(null);
     setError("");
-    setFichaRegistro(null);
-    setFichaError("");
-    setValorFicha("");
   }
 
   async function consultar(e) {
@@ -167,8 +154,6 @@ export default function ConsultaPage() {
       setLoading(true);
       setError("");
       setRegistro(null);
-      setFichaRegistro(null);
-      setFichaError("");
 
       const params = new URLSearchParams({
         tipo,
@@ -202,31 +187,6 @@ export default function ConsultaPage() {
     }
   }
 
-  async function consultarFicha(e) {
-    e.preventDefault();
-    const dato = valorFicha.trim();
-    if (!dato) {
-      setFichaError("Ingresa el número solicitado para consultar la ficha.");
-      setFichaRegistro(null);
-      return;
-    }
-    try {
-      setFichaLoading(true);
-      setFichaError("");
-      setFichaRegistro(null);
-      const params = new URLSearchParams({ tipo: tipoFicha, q: dato });
-      const response = await fetch(`/api/consulta?${params.toString()}`, { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok || !data.ok) throw new Error(data.message || "No se encontró una ficha con los datos ingresados.");
-      setFichaRegistro(data.registro);
-    } catch (err) {
-      console.error(err);
-      setFichaError(err.message || "No se pudo consultar la ficha.");
-    } finally {
-      setFichaLoading(false);
-    }
-  }
-
   const numeroDocumento =
     registro?.numero_documento ||
     registro?.dni ||
@@ -249,6 +209,32 @@ export default function ConsultaPage() {
     "—";
 
   const estadoLicencia = getLicenseStatus(registro);
+  const estadoConsultaConducir = licenciaRegistro ? getLicenseStatus(licenciaRegistro) : null;
+
+  async function consultarLicenciaConducir(e) {
+    e.preventDefault();
+    const documento = licenciaDocumento.trim();
+    if (!documento) {
+      setLicenciaError("Ingresa tu número de documento para continuar.");
+      setLicenciaRegistro(null);
+      return;
+    }
+    try {
+      setLicenciaLoading(true);
+      setLicenciaError("");
+      setLicenciaRegistro(null);
+      setLicenciaTab("documentos");
+      const params = new URLSearchParams({ tipo: "dni", q: documento });
+      const response = await fetch(`/api/consulta?${params.toString()}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.message || "No se encontró información para el documento ingresado.");
+      setLicenciaRegistro(data.registro);
+    } catch (err) {
+      setLicenciaError(err.message || "No se pudo realizar la consulta.");
+    } finally {
+      setLicenciaLoading(false);
+    }
+  }
 
   return (
     <main className="consulta-page">
@@ -528,48 +514,137 @@ export default function ConsultaPage() {
 
         {/* RESULTADO DE CONSULTA */}
         {registro && (
-          <section className="license-result license-result-reference">
-            <div className="reference-result-heading">
-              <h2>Consulta de Licencia de Conducir</h2>
-              <span>RESULTADO DE CONSULTA · PLATAFORMA INDEPENDIENTE</span>
-            </div>
-            <div className="reference-driver-panel">
-              <div className="reference-driver-details">
-                <h3>Datos del conductor</h3>
-                <div className="reference-driver-grid">
-                  <div><small>Apellidos</small><strong>{apellidos}</strong></div>
-                  <div><small>Nombres</small><strong>{nombres}</strong></div>
-                  <div><small>Tipo de documento</small><strong>{tipoDocumento}</strong></div>
-                  <div><small>Número de documento</small><strong>{numeroDocumento}</strong></div>
+          <section className="license-result">
+
+            <div className="result-header">
+
+              <div className="result-brand">
+
+                <div className="mini-seal">
+                  <img
+                    src="/escudo-cusco.png"
+                    alt="Escudo de Cusco"
+                  />
                 </div>
+
+                <div>
+                  <span>CONSULTA DE LICENCIA</span>
+                  <h3>Resultado de consulta</h3>
+                </div>
+
               </div>
-              {registro.foto_url ? (
-                <img className="reference-driver-photo" src={registro.foto_url} alt="Fotografía registrada del titular" />
-              ) : (
-                <div className="reference-driver-symbol" aria-hidden="true">▣</div>
+
+              <div
+                className={`status ${
+                  estadoLicencia.vigente
+                    ? "status-valid"
+                    : "status-invalid"
+                }`}
+              >
+                <i>
+                  {estadoLicencia.vigente ? "✓" : "✕"}
+                </i>
+
+                {estadoLicencia.etiqueta}
+              </div>
+
+            </div>
+
+            <div className="holder-with-photo">
+              <div className="holder">
+                <span>INFORMACIÓN DEL TITULAR</span>
+                <h4>{apellidos !== "—" ? apellidos : nombres}</h4>
+                {apellidos !== "—" && registro.nombres && <p>{registro.nombres}</p>}
+              </div>
+              {registro.foto_url && (
+                <figure className="holder-photo">
+                  <img src={registro.foto_url} alt="Fotografía registrada del titular" />
+                  <figcaption>FOTOGRAFÍA REGISTRADA</figcaption>
+                </figure>
               )}
             </div>
-            <div className="reference-tabs" aria-label="Información disponible">
-              <span className="active">▣ Datos de licencia</span>
-            </div>
-            <div className="reference-license-card">
-              <div className="reference-license-title">
-                <strong>Licencia: {registro.clase_categoria || "Sin categoría registrada"}</strong>
-                <span className={estadoLicencia.vigente ? "ficha-valid" : "ficha-invalid"}>{estadoLicencia.etiqueta}</span>
-                <span className="reference-moto" aria-hidden="true">🏍</span>
+
+            <div className="data-grid">
+
+              <div className="data-item">
+                <span>TIPO DE DOCUMENTO</span>
+                <strong>{tipoDocumento}</strong>
               </div>
-              <div className="reference-license-grid">
-                <div><small>Clase y categoría</small><strong>{registro.clase_categoria || "—"}</strong></div>
-                <div><small>Número de licencia</small><strong>{registro.codigo_licencia || "—"}</strong></div>
-                <div><small>Tipo de licencia</small><strong>{registro.tipo || "—"}</strong></div>
-                <div><small>Fecha de expedición</small><strong>{formatDate(registro.fecha_expedicion)}</strong></div>
-                <div><small>Restricciones</small><strong>{registro.restricciones || "No consignadas en el registro"}</strong></div>
-                <div><small>Vigente hasta</small><strong>{formatDate(registro.fecha_vencimiento)}</strong></div>
-                <div className="reference-wide"><small>Fecha de revalidación</small><strong>{formatDate(registro.fecha_revalidacion)}</strong></div>
-                <div className="reference-wide"><small>Código de registro</small><strong>{registro.codigo || "—"}</strong></div>
+
+              <div className="data-item">
+                <span>NÚMERO DE DOCUMENTO</span>
+                <strong>{numeroDocumento}</strong>
               </div>
-              <p className="reference-data-note">Los datos mostrados corresponden exclusivamente a los registros disponibles en esta plataforma independiente. No constituyen una certificación ni una consulta oficial del MTC.</p>
+
+              <div className="data-item">
+                <span>TIPO DE REGISTRO</span>
+                <strong>{registro.tipo || "LICENCIA"}</strong>
+              </div>
+
+              <div className="data-item">
+                <span>NÚMERO DE LICENCIA</span>
+                <strong>{registro.codigo_licencia || "—"}</strong>
+              </div>
+
+              <div className="data-item">
+                <span>CLASE / CATEGORÍA</span>
+                <strong>{registro.clase_categoria || "—"}</strong>
+              </div>
+
+              <div className="data-item">
+                <span>FICHA / CÓDIGO DE REGISTRO</span>
+                <strong>{registro.codigo || "—"}</strong>
+              </div>
+
+              <div className="data-item">
+                <span>FECHA DE EXPEDICIÓN</span>
+                <strong>
+                  {formatDate(registro.fecha_expedicion)}
+                </strong>
+              </div>
+
+              <div className="data-item">
+                <span>FECHA DE VENCIMIENTO</span>
+                <strong>
+                  {formatDate(registro.fecha_vencimiento)}
+                </strong>
+              </div>
+
+              <div className="data-item">
+                <span>FECHA DE REVALIDACIÓN</span>
+                <strong>
+                  {formatDate(registro.fecha_revalidacion)}
+                </strong>
+              </div>
+
             </div>
+
+            <div className="result-footer">
+
+              <div>
+                <span>ESTADO DE LA LICENCIA</span>
+
+                <strong
+                  className={
+                    estadoLicencia.vigente
+                      ? "footer-valid"
+                      : "footer-invalid"
+                  }
+                >
+                  <i>
+                    {estadoLicencia.vigente ? "✓" : "✕"}
+                  </i>
+
+                  {estadoLicencia.etiqueta}
+                </strong>
+              </div>
+
+              <div className="consulted">
+                ✓ Registro consultado
+              </div>
+
+            </div>
+
           </section>
         )}
 
@@ -610,80 +685,58 @@ export default function ConsultaPage() {
 
       </section>
 
-      {/* VERIFICACIÓN COMPLEMENTARIA DE FICHA */}
-      {registro && (
-        <section className="ficha-verification" aria-labelledby="ficha-title">
-          <div className="ficha-heading">
-            <div className="ficha-heading-icon" aria-hidden="true">🏍</div>
-            <div>
-              <span className="ficha-kicker">CONSULTA COMPLEMENTARIA</span>
-              <h2 id="ficha-title">Verificación de ficha de licencia</h2>
-              <p>Consulta los datos de licencia registrados en esta plataforma independiente.</p>
-            </div>
-          </div>
-          <form className="ficha-search" onSubmit={consultarFicha}>
-            <div className="ficha-search-title">
-              <span>CONSULTA DE FICHA TÉCNICA</span>
-              <small>Información de registros disponibles</small>
-            </div>
-            <div className="ficha-controls">
-              <label className="ficha-field">
-                <span>Tipo de búsqueda</span>
-                <select value={tipoFicha} onChange={(e) => { setTipoFicha(e.target.value); setFichaRegistro(null); setFichaError(""); }}>
-                  <option value="dni">DNI</option>
-                  <option value="ce">Carné de extranjería</option>
-                  <option value="cpp">CPP</option>
-                  <option value="licencia">Número de licencia</option>
-                </select>
-              </label>
-              <label className="ficha-field ficha-number-field">
-                <span>{tipoFicha === "licencia" ? "Número de licencia" : tipoFicha === "dni" ? "Número de DNI" : tipoFicha === "ce" ? "Número de carné de extranjería" : "Número de CPP"}</span>
-                <input value={valorFicha} onChange={(e) => setValorFicha(e.target.value)} placeholder={tipoFicha === "licencia" ? "Ingrese el número de licencia" : tipoFicha === "dni" ? "Ingrese el número de DNI" : tipoFicha === "ce" ? "Ingrese el número de carné de extranjería" : "Ingrese el número de CPP"} autoComplete="off" maxLength={30} />
-              </label>
-              <button className="ficha-search-button" type="submit" disabled={fichaLoading}>
-                {fichaLoading ? "Consultando…" : "Consultar ficha →"}
-              </button>
-            </div>
-            <p className="ficha-disclaimer">Servicio independiente. No pertenece ni está afiliado al MTC ni a otra entidad pública. La consulta muestra únicamente datos existentes en los registros de esta plataforma; no certifica ni sustituye una consulta oficial.</p>
+      {/* CONSULTA ADICIONAL DE LICENCIA DE CONDUCIR */}
+      <section className="driving-consult-section" id="consulta-conducir">
+        <div className="driving-gov-strip"><div className="driving-gov-inner">
+          <strong>CONSULTA DE LICENCIA DE CONDUCIR</strong><span>Servicio de consulta referencial</span>
+        </div></div>
+        <div className="driving-breadcrumb"><span>Inicio</span><b>›</b><span>Consultas</span><b>›</b><strong>Licencia de conducir</strong></div>
+        <div className="driving-search-panel">
+          <h2>Consulta de Licencia de Conducir</h2>
+          <p>Ingrese su número de documento para consultar la información de licencia de conducir disponible en esta plataforma.</p>
+          <form onSubmit={consultarLicenciaConducir} className="driving-search-form">
+            <label className="driving-document-field" htmlFor="driving-document">
+              <input id="driving-document" value={licenciaDocumento} onChange={(e) => setLicenciaDocumento(e.target.value.replace(/\s/g, ""))} placeholder="Documento de identidad" inputMode="numeric" autoComplete="off" maxLength={20} />
+              <span aria-hidden="true">🎙</span>
+            </label>
+            <label className="driving-advanced"><input type="checkbox" /><span className="driving-switch" />Búsqueda avanzada</label>
+            <label className="driving-privacy"><input type="checkbox" required /><span>He leído y acepto el tratamiento de datos personales.</span></label>
+            <button className="driving-submit" type="submit" disabled={licenciaLoading}>{licenciaLoading ? "Consultando..." : "⌕  Buscar"}</button>
           </form>
-          {fichaError && <div className="ficha-error" role="alert">{fichaError}</div>}
-          {fichaRegistro && (
-            <div className="ficha-result">
-              <div className="ficha-result-top">
-                <div className="ficha-driver-icon" aria-hidden="true">🏍</div>
-                <div className="ficha-driver">
-                  <span>DATOS DEL TITULAR · REGISTRO DE ESTA PLATAFORMA</span>
-                  <h3>{fichaRegistro.apellidos || fichaRegistro.nombre || "—"}</h3>
-                  <strong>{fichaRegistro.nombres || ""}</strong>
-                  <small>{(fichaRegistro.tipo_documento || (fichaRegistro.dni ? "DNI" : "DOCUMENTO")).toUpperCase()} · {fichaRegistro.numero_documento || fichaRegistro.dni || fichaRegistro.ce || "—"}</small>
-                </div>
-                {fichaRegistro.foto_url && <img className="ficha-photo" src={fichaRegistro.foto_url} alt="Fotografía asociada al registro" />}
+          <p className="driving-disclaimer">Consulta referencial basada en los registros disponibles en este portal. No reemplaza la verificación en los canales oficiales del MTC.</p>
+          {licenciaError && <div className="driving-error" role="alert"><strong>No se encontró información</strong><span>{licenciaError}</span></div>}
+        </div>
+        {licenciaRegistro && <div className="driving-result-wrap" aria-live="polite">
+          <div className="driving-person-banner">
+            <h3>Consulta de Licencia de Conducir</h3>
+            <div className="driving-person-grid"><div>
+              <strong>Datos del conductor</strong>
+              <div className="driving-person-fields">
+                <div><small>Apellidos</small><b>{licenciaRegistro.apellidos || "—"}</b></div>
+                <div><small>Nombres</small><b>{licenciaRegistro.nombres || licenciaRegistro.nombre || "—"}</b></div>
+                <div><small>Tipo de documento</small><b>{licenciaRegistro.tipo_documento || "DNI"}</b></div>
+                <div><small>Número de documento</small><b>{licenciaRegistro.numero_documento || licenciaRegistro.dni || licenciaDocumento}</b></div>
               </div>
-              <div className="ficha-tabs" aria-label="Sección de información">
-                <span className="active">▣ Datos de licencia</span>
-              </div>
-              <div className="ficha-license-card">
-                <div className="ficha-license-title">
-                  <strong>Licencia: {fichaRegistro.clase_categoria || "Sin categoría registrada"}</strong>
-                  <span className={getLicenseStatus(fichaRegistro).vigente ? "ficha-valid" : "ficha-invalid"}>{getLicenseStatus(fichaRegistro).etiqueta}</span>
-                  <span className="ficha-bike-mark" aria-hidden="true">🏍</span>
-                </div>
-                <div className="ficha-data-grid">
-                  <div><small>CLASE Y CATEGORÍA</small><strong>{fichaRegistro.clase_categoria || "—"}</strong></div>
-                  <div><small>NÚMERO DE LICENCIA</small><strong>{fichaRegistro.codigo_licencia || "—"}</strong></div>
-                  <div><small>TIPO DE LICENCIA</small><strong>{fichaRegistro.tipo || "—"}</strong></div>
-                  <div><small>FECHA DE EXPEDICIÓN</small><strong>{formatDate(fichaRegistro.fecha_expedicion)}</strong></div>
-                  <div><small>RESTRICCIONES</small><strong>{fichaRegistro.restricciones || "No consignadas en el registro"}</strong></div>
-                  <div><small>VIGENTE HASTA</small><strong>{formatDate(fichaRegistro.fecha_vencimiento)}</strong></div>
-                  <div className="ficha-wide"><small>FECHA DE REVALIDACIÓN</small><strong>{formatDate(fichaRegistro.fecha_revalidacion)}</strong></div>
-                  <div className="ficha-wide"><small>CÓDIGO DE REGISTRO</small><strong>{fichaRegistro.codigo || "—"}</strong></div>
-                </div>
-                <div className="ficha-source-note">Datos presentados según el registro disponible en esta plataforma. Los campos no registrados se muestran como no disponibles.</div>
-              </div>
-            </div>
-          )}
-        </section>
-      )}
+            </div><div className="driving-id-icon" aria-hidden="true">▣</div></div>
+          </div>
+          <div className="driving-tabs" role="tablist" aria-label="Secciones de consulta">
+            {[ ["documentos","▣","Documentos"], ["puntos","✣","Puntos"], ["record","▦","Record"], ["papeletas","▤","Papeletas impagas"], ["tramites","▣","Trámites"], ["cursos","▧","Cursos"] ].map(([id,icon,label]) => <button key={id} type="button" role="tab" aria-selected={licenciaTab===id} className={licenciaTab===id?"active":""} onClick={()=>setLicenciaTab(id)}><span>{icon}</span>{label}</button>)}
+          </div>
+          {licenciaTab === "documentos" ? <div className="driving-license-card">
+            <div className="driving-license-card-heading"><strong>Licencia: {licenciaRegistro.clase_categoria || "—"} - </strong><b className={estadoConsultaConducir.vigente?"is-valid":"is-invalid"}>{estadoConsultaConducir.etiqueta}</b><span aria-hidden="true">🏍</span></div>
+            <div className="driving-license-data">
+              <div><small>Clase y categoría</small><strong>{licenciaRegistro.clase_categoria || "—"}</strong></div>
+              <div><small>Número de licencia</small><strong>{licenciaRegistro.codigo_licencia || "—"}</strong></div>
+              <div><small>Tipo de licencia</small><strong>{licenciaRegistro.tipo_licencia || "FÍSICA"}</strong></div>
+              <div><small>Fecha de expedición</small><strong>{formatDate(licenciaRegistro.fecha_expedicion)}</strong></div>
+              <div><small>Restricciones</small><strong>{licenciaRegistro.restricciones || "No registradas"}</strong></div>
+              <div><small>Vigente hasta</small><strong>{formatDate(licenciaRegistro.fecha_vencimiento)}</strong></div>
+              <div className="driving-wide-field"><small>Centro de emisión</small><strong>{licenciaRegistro.centro_emision || "No registrado"}</strong></div>
+            </div><div className="driving-social-row" aria-label="Redes sociales"><span>f</span><span>➤</span><span>♥</span><span>in</span><span>◉</span></div>
+          </div> : <div className="driving-tab-empty"><strong>{licenciaTab === "papeletas" ? "Papeletas impagas" : licenciaTab.charAt(0).toUpperCase()+licenciaTab.slice(1)}</strong><p>Esta sección no contiene información en los registros disponibles de este portal.</p></div>}
+          <div className={`driving-status-note ${estadoConsultaConducir.vigente?"valid":"invalid"}`}><span>{estadoConsultaConducir.vigente?"✓":"!"}</span><div><strong>{estadoConsultaConducir.titulo}</strong><small>{estadoConsultaConducir.mensaje}</small></div></div>
+        </div>}
+      </section>
 
       {/* SERVICIOS DIGITALES */}
       <section className="bottom-section" id="servicios">
@@ -1381,7 +1434,7 @@ export default function ConsultaPage() {
 
         .type-grid {
           display: grid;
-          grid-template-columns: repeat(5, minmax(0, 1fr));
+          grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 12px;
         }
 
@@ -1873,75 +1926,6 @@ export default function ConsultaPage() {
           font-size: 10px;
           line-height: 1.6;
         }
-
-        /* Resultado de licencia: jerarquía visual inspirada en la referencia, con identidad independiente. */
-        .license-result-reference { padding: 0 !important; overflow: hidden; border: 1px solid #dce3e9 !important; border-radius: 3px !important; background: #fff !important; box-shadow: 0 2px 8px rgba(20,40,60,.06) !important; }
-        .reference-result-heading { padding: 24px 22px 10px; text-align: center; background: #fff; }
-        .reference-result-heading h2 { margin: 0 0 7px; color: #172b40; font-size: 22px; font-weight: 500; }
-        .reference-result-heading span { color: #748496; font-size: 9px; font-weight: 800; letter-spacing: 1.2px; }
-        .reference-driver-panel { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 24px 28px 30px; background: #eaf2fb; }
-        .reference-driver-details { flex: 1; min-width: 0; }
-        .reference-driver-details h3 { margin: 0 0 15px; color: #172b40; font-size: 15px; }
-        .reference-driver-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 28px; max-width: 760px; }
-        .reference-driver-grid div,.reference-license-grid div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-        .reference-driver-grid small { color: #718398; font-size: 10px; }
-        .reference-driver-grid strong { padding-bottom: 7px; border-bottom: 1px solid #aab9c9; color: #24384d; font-size: 12px; overflow-wrap: anywhere; }
-        .reference-driver-photo { width: 76px; height: 92px; object-fit: cover; object-position: top; border: 1px solid #c7d4e0; background: #fff; }
-        .reference-driver-symbol { width: 76px; height: 76px; display: grid; place-items: center; color: #17649b; font-size: 40px; }
-        .reference-tabs { display: flex; min-height: 48px; align-items: stretch; padding: 0 22px; border-bottom: 1px solid #e1e6eb; color: #68798a; }
-        .reference-tabs span { display: flex; align-items: center; padding: 0 12px; font-size: 11px; }
-        .reference-tabs .active { color: #1d6095; border-bottom: 2px solid #1d6095; font-weight: 800; }
-        .reference-license-card { margin: 22px 24px 26px; padding: 22px; border: 1px solid #e1e6eb; border-radius: 4px; background: #fff; }
-        .reference-license-title { display: flex; align-items: center; gap: 10px; padding-bottom: 17px; border-bottom: 1px solid #e5e9ed; color: #25394d; font-size: 13px; }
-        .reference-moto { margin-left: auto; font-size: 22px; }
-        .reference-license-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px; }
-        .reference-license-grid div { min-height: 62px; justify-content: center; padding: 12px 4px; border-bottom: 1px solid #e5e9ed; }
-        .reference-license-grid small { color: #8493a1; font-size: 9px; text-transform: uppercase; letter-spacing: .55px; }
-        .reference-license-grid strong { color: #263b50; font-size: 12px; overflow-wrap: anywhere; }
-        .reference-license-grid .reference-wide { grid-column: 1/-1; }
-        .reference-data-note { margin: 15px 0 0; color: #7b8996; font-size: 9px; line-height: 1.6; }
-        @media(max-width:650px) { .reference-driver-panel { padding: 18px; gap: 12px; } .reference-driver-grid,.reference-license-grid { grid-template-columns: 1fr; } .reference-license-grid .reference-wide { grid-column: auto; } .reference-license-card { margin: 14px; padding: 14px; } .reference-result-heading h2 { font-size: 19px; } }
-
-        /* VERIFICACIÓN COMPLEMENTARIA DE FICHA - DISEÑO INDEPENDIENTE */
-        .ficha-verification { margin-top: 28px; padding: 26px; background: #f0f5fb; border: 1px solid #d6e2ee; border-radius: 4px; color: #172b40; }
-        .ficha-heading { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
-        .ficha-heading-icon { width: 54px; height: 54px; flex: 0 0 54px; display: grid; place-items: center; background: #fff; border: 1px solid #d5e1ec; border-radius: 5px; font-size: 27px; }
-        .ficha-kicker { color: #426b91; font-size: 9px; font-weight: 900; letter-spacing: 1.7px; }
-        .ficha-heading h2 { margin: 5px 0; color: #172b40; font-size: 22px; }
-        .ficha-heading p { margin: 0; color: #617487; font-size: 12px; line-height: 1.5; }
-        .ficha-search { padding: 20px; background: #fff; border: 1px solid #dce5ed; box-shadow: 0 3px 10px rgba(25,52,78,.05); }
-        .ficha-search-title { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 15px; color: #3e607f; font-size: 10px; font-weight: 900; letter-spacing: 1.2px; }
-        .ficha-search-title small { color: #8795a2; font-size: 10px; font-weight: 500; letter-spacing: 0; }
-        .ficha-controls { display: grid; grid-template-columns: minmax(150px,.7fr) minmax(220px,1.5fr) auto; align-items: end; gap: 12px; }
-        .ficha-field { display: flex; flex-direction: column; gap: 7px; color: #536a80; font-size: 11px; font-weight: 700; }
-        .ficha-field input,.ficha-field select { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid #cbd8e4; border-radius: 3px; background: #fff; color: #24394d; font: inherit; }
-        .ficha-search-button { min-height: 46px; padding: 0 20px; border: 0; border-radius: 3px; background: #1d6095; color: #fff; font-size: 11px; font-weight: 850; cursor: pointer; white-space: nowrap; }
-        .ficha-search-button:disabled { opacity: .65; cursor: wait; }
-        .ficha-disclaimer { margin: 13px 0 0; color: #778797; font-size: 10px; line-height: 1.55; }
-        .ficha-error { margin-top: 14px; padding: 13px 15px; background: #fff4f2; border: 1px solid #edc9c3; color: #9a2c25; font-size: 12px; }
-        .ficha-result { margin-top: 18px; padding: 20px; background: #fff; border: 1px solid #dce5ed; }
-        .ficha-result-top { display: flex; align-items: center; gap: 18px; padding: 8px 8px 20px; }
-        .ficha-driver-icon { width: 64px; height: 64px; flex: 0 0 64px; display: grid; place-items: center; background: #edf4fa; border-radius: 4px; font-size: 30px; }
-        .ficha-driver { flex: 1; min-width: 0; }
-        .ficha-driver span,.ficha-driver small { display: block; color: #73869a; font-size: 9px; letter-spacing: .8px; }
-        .ficha-driver h3 { margin: 6px 0 2px; color: #172b40; font-size: 20px; }
-        .ficha-driver strong { display: block; color: #334e67; font-size: 14px; }
-        .ficha-driver small { margin-top: 7px; letter-spacing: 0; }
-        .ficha-photo { width: 76px; height: 92px; object-fit: cover; object-position: top; border: 1px solid #d8e0e7; }
-        .ficha-tabs { display: flex; gap: 24px; overflow-x: auto; border-bottom: 1px solid #dce4eb; color: #6b7e90; font-size: 11px; white-space: nowrap; }
-        .ficha-tabs span { padding: 12px 8px; }
-        .ficha-tabs .active { color: #1d6095; border-bottom: 2px solid #1d6095; font-weight: 800; }
-        .ficha-license-card { margin-top: 18px; padding: 20px; border: 1px solid #e1e7ed; border-radius: 4px; }
-        .ficha-license-title { display: flex; align-items: center; gap: 12px; padding-bottom: 15px; border-bottom: 1px solid #e5eaf0; color: #273e53; font-size: 13px; }
-        .ficha-valid { color: #16834c; font-weight: 800; }
-        .ficha-invalid { color: #b33a32; font-weight: 800; }
-        .ficha-bike-mark { margin-left: auto; font-size: 23px; }
-        .ficha-data-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px; }
-        .ficha-data-grid > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px 4px 12px; border-bottom: 1px solid #e7ecf1; }
-        .ficha-data-grid small { color: #8493a1; font-size: 9px; letter-spacing: .8px; }
-        .ficha-data-grid strong { color: #273e53; font-size: 12px; overflow-wrap: anywhere; }
-        .ficha-data-grid .ficha-wide { grid-column: 1/-1; }
-        .ficha-source-note { margin-top: 14px; color: #8493a1; font-size: 9px; line-height: 1.5; }
 
         /* SERVICIOS */
 
@@ -2465,16 +2449,6 @@ export default function ConsultaPage() {
             flex-direction: column;
             padding: 17px 20px;
           }
-          .ficha-verification { padding: 16px; }
-          .ficha-controls { grid-template-columns: 1fr; }
-          .ficha-search-button { width: 100%; }
-          .ficha-search-title { align-items: flex-start; flex-direction: column; }
-          .ficha-result { padding: 12px; }
-          .ficha-license-card { padding: 13px; }
-          .ficha-data-grid { grid-template-columns: 1fr; }
-          .ficha-data-grid .ficha-wide { grid-column: auto; }
-          .ficha-driver h3 { font-size: 16px; }
-          .ficha-photo { width: 62px; height: 78px; }
 
           .bottom-section {
             margin-top: 45px;
@@ -2535,6 +2509,44 @@ export default function ConsultaPage() {
           .holder-photo { width: 82px; flex-basis: 82px; }
           .holder-photo img { height: 104px; }
         }
+
+        /* Módulo adicional aislado: conserva intactos los componentes anteriores. */
+        .driving-consult-section{width:min(1180px,94%);margin:58px auto 70px;color:#202124;font-family:Arial,Helvetica,sans-serif}
+        .driving-gov-strip{background:#b51e22;color:#fff;padding:15px 24px;border-radius:3px 3px 0 0}
+        .driving-gov-inner{max-width:1000px;margin:auto;display:flex;justify-content:space-between;gap:15px;font-size:13px;letter-spacing:.2px}
+        .driving-gov-inner span{font-size:11px;opacity:.9}
+        .driving-breadcrumb{background:#eef1f6;padding:13px max(24px,calc((100% - 1000px)/2));display:flex;gap:15px;align-items:center;color:#153c83;font-size:14px}
+        .driving-breadcrumb b{color:#222;font-size:20px;font-weight:400}
+        .driving-search-panel{max-width:1000px;margin:14px auto 0;background:#fff;border:1px solid #e2e2e2;border-radius:3px;box-shadow:0 1px 3px #0002;padding:24px 28px 18px;text-align:center}
+        .driving-search-panel h2{font-size:23px;font-weight:400;margin:0 0 14px;color:#202124}
+        .driving-search-panel>p:not(.driving-disclaimer){max-width:560px;margin:0 auto 26px;font-size:13px;line-height:1.45}
+        .driving-search-form{display:flex;flex-direction:column;align-items:center;gap:18px}
+        .driving-document-field{width:min(460px,100%);height:49px;border:1px solid #d8d8d8;border-radius:5px;display:flex;align-items:center;padding:0 12px}
+        .driving-document-field input{width:100%;border:0;outline:0;font:14px Arial;color:#222;background:transparent}
+        .driving-advanced{display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer}
+        .driving-advanced input{position:absolute;opacity:0}.driving-switch{width:31px;height:16px;border-radius:20px;background:#aaa;position:relative}
+        .driving-switch:after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;left:0;top:0;background:#fff;box-shadow:0 1px 2px #0004;transition:.15s}
+        .driving-advanced input:checked+.driving-switch{background:#b51e22}.driving-advanced input:checked+.driving-switch:after{left:15px}
+        .driving-privacy{display:flex;align-items:center;gap:8px;font-size:13px}.driving-privacy input{width:15px;height:15px;accent-color:#b51e22}
+        .driving-submit{min-width:100px;border:0;border-radius:4px;padding:10px 17px;color:#fff;background:#b51e22;font-size:14px;cursor:pointer;box-shadow:0 2px 4px #0003}.driving-submit:disabled{opacity:.65;cursor:wait}
+        .driving-disclaimer{margin:17px 0 0;color:#666;font-size:10px;line-height:1.5}
+        .driving-error{max-width:550px;margin:18px auto 0;padding:12px 15px;border:1px solid #e2b5b5;background:#fff7f7;color:#8e171b;display:flex;flex-direction:column;gap:5px;text-align:left;font-size:13px}
+        .driving-result-wrap{max-width:1000px;margin:14px auto 0;background:#fff}
+        .driving-person-banner{background:#eaf1fa;padding:22px 30px 28px}.driving-person-banner h3{margin:0 0 24px;text-align:center;font-size:22px;font-weight:400;color:#202124}
+        .driving-person-grid{display:grid;grid-template-columns:1fr 115px;gap:35px;align-items:center}.driving-person-grid>div:first-child>strong{display:block;font-size:16px;margin-bottom:10px}
+        .driving-person-fields{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px}.driving-person-fields div{border-bottom:1px solid #9ba4ae;padding:0 4px 7px;min-width:0}
+        .driving-person-fields small,.driving-license-data small{display:block;color:#68717b;font-size:10px;margin-bottom:5px}.driving-person-fields b{font-size:13px;font-weight:500;overflow-wrap:anywhere}
+        .driving-id-icon{color:#0863a8;font-size:62px;text-align:center}.driving-tabs{display:flex;justify-content:space-around;border-bottom:1px solid #ddd;overflow-x:auto}
+        .driving-tabs button{border:0;border-bottom:2px solid transparent;background:#fff;color:#777;padding:16px 12px 13px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+        .driving-tabs button span{color:#b96b6b;margin-right:7px}.driving-tabs button.active{border-bottom-color:#b51e22;color:#555}
+        .driving-license-card{margin:26px 12px 0;border:1px solid #ddd;box-shadow:0 1px 3px #0002;padding:26px 28px 20px}
+        .driving-license-card-heading{display:flex;align-items:center;gap:5px;font-size:16px;margin-bottom:28px}.driving-license-card-heading .is-valid{color:#16844a}.driving-license-card-heading .is-invalid{color:#b51e22}.driving-license-card-heading>span{margin-left:auto;font-size:24px}
+        .driving-license-data{display:grid;grid-template-columns:1fr 1fr;gap:22px 25px}.driving-license-data>div{border-bottom:1px solid #aaa;padding:0 5px 7px;min-width:0}.driving-license-data strong{display:block;font-size:13px;font-weight:500;overflow-wrap:anywhere}.driving-license-data .driving-wide-field{grid-column:1/-1}
+        .driving-social-row{display:flex;gap:55px;padding:35px 5px 0;color:#111;font-size:19px;font-weight:800}.driving-tab-empty{margin:26px 12px 0;padding:30px;border:1px solid #ddd;color:#333}.driving-tab-empty p{color:#666;font-size:13px;margin-bottom:0}
+        .driving-status-note{display:flex;gap:12px;align-items:center;margin:14px 12px 24px;padding:15px;border:1px solid;font-size:12px}.driving-status-note>span{width:23px;height:23px;display:grid;place-items:center;border-radius:50%;color:white;font-weight:800}
+        .driving-status-note.valid{background:#effaf2;border-color:#b8ddc1;color:#176b37}.driving-status-note.valid>span{background:#299b55}.driving-status-note.invalid{background:#fff6f3;border-color:#e9c8bd;color:#9b3d27}.driving-status-note.invalid>span{background:#b75b40}.driving-status-note small{display:block;margin-top:4px}
+        @media(max-width:700px){.driving-consult-section{width:100%;margin:42px auto 50px}.driving-gov-inner{flex-direction:column;gap:5px}.driving-search-panel{margin:10px 12px 0;padding:22px 15px}.driving-person-banner{padding:20px 16px}.driving-person-grid{grid-template-columns:1fr;gap:16px}.driving-id-icon{display:none}.driving-person-fields{gap:14px 12px}.driving-tabs{justify-content:flex-start}.driving-license-card{margin:16px 8px 0;padding:20px 15px}.driving-license-data{gap:18px 12px}.driving-social-row{gap:28px;padding-top:25px}.driving-status-note{margin:12px 8px 18px}}
+        @media(max-width:420px){.driving-license-data{grid-template-columns:1fr}.driving-license-data .driving-wide-field{grid-column:auto}.driving-person-fields{grid-template-columns:1fr}.driving-breadcrumb{padding:12px 16px;font-size:12px}.driving-search-panel h2{font-size:20px}}
 
       `}</style>
 

@@ -236,31 +236,6 @@ async function buscarRegistro(tipo, valor) {
     return rows[0] || null;
   }
 
-  if (tipo === "cpp") {
-    const rows = withPhoto ? await sql`
-      SELECT id::text AS id, codigo, nombre, apellidos, nombres, dni, ce,
-        tipo_documento, numero_documento, codigo_licencia, clase_categoria,
-        fecha_expedicion, fecha_vencimiento, fecha_revalidacion, tipo, estado, fecha, foto_url
-      FROM registros
-      WHERE (LOWER(TRIM(ce)) = LOWER(TRIM(${consulta}))
-        AND LOWER(TRIM(tipo_documento)) IN ('cpp', 'carné de permiso temporal de permanencia', 'carne de permiso temporal de permanencia'))
-        OR (LOWER(TRIM(tipo_documento)) IN ('cpp', 'carné de permiso temporal de permanencia', 'carne de permiso temporal de permanencia')
-        AND LOWER(TRIM(numero_documento)) = LOWER(TRIM(${consulta})))
-      ORDER BY id DESC LIMIT 1
-    ` : await sql`
-      SELECT id::text AS id, codigo, nombre, apellidos, nombres, dni, ce,
-        tipo_documento, numero_documento, codigo_licencia, clase_categoria,
-        fecha_expedicion, fecha_vencimiento, fecha_revalidacion, tipo, estado, fecha, NULL::text AS foto_url
-      FROM registros
-      WHERE (LOWER(TRIM(ce)) = LOWER(TRIM(${consulta}))
-        AND LOWER(TRIM(tipo_documento)) IN ('cpp', 'carné de permiso temporal de permanencia', 'carne de permiso temporal de permanencia'))
-        OR (LOWER(TRIM(tipo_documento)) IN ('cpp', 'carné de permiso temporal de permanencia', 'carne de permiso temporal de permanencia')
-        AND LOWER(TRIM(numero_documento)) = LOWER(TRIM(${consulta})))
-      ORDER BY id DESC LIMIT 1
-    `;
-    return rows[0] || null;
-  }
-
   if (tipo === "licencia") {
     const rows = withPhoto ? await sql`
       SELECT
@@ -345,7 +320,7 @@ export async function GET(request) {
     const tipo = cleanValue(searchParams.get("tipo")).toLowerCase();
     const valor = cleanValue(searchParams.get("q"));
 
-    const tiposPermitidos = ["codigo", "dni", "ce", "cpp", "licencia"];
+    const tiposPermitidos = ["codigo", "dni", "ce", "licencia"];
 
     if (!tiposPermitidos.includes(tipo)) {
       return NextResponse.json(

@@ -398,9 +398,6 @@ export default function Admin() {
             <option value="CE">
               CARNÉ DE EXTRANJERÍA
             </option>
-            <option value="CPP">
-              CPP
-            </option>
           </select>
 
           <input
