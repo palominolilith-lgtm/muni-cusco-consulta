@@ -2548,7 +2548,26 @@ PROVINCIAL DEL CUSCO</span>
         .driving-status-note{display:flex;gap:12px;align-items:center;margin:14px 12px 24px;padding:15px;border:1px solid;font-size:12px}.driving-status-note>span{width:23px;height:23px;display:grid;place-items:center;border-radius:50%;color:white;font-weight:800}
         .driving-status-note.valid{background:#effaf2;border-color:#b8ddc1;color:#176b37}.driving-status-note.valid>span{background:#299b55}.driving-status-note.invalid{background:#fff6f3;border-color:#e9c8bd;color:#9b3d27}.driving-status-note.invalid>span{background:#b75b40}.driving-status-note small{display:block;margin-top:4px}
         @media(max-width:700px){.driving-consult-section{width:100%;margin:42px auto 50px}.driving-gov-inner{flex-direction:column;gap:5px}.driving-search-panel{margin:10px 12px 0;padding:22px 15px}.driving-person-banner{padding:20px 16px}.driving-person-grid{grid-template-columns:1fr;gap:16px}.driving-id-icon{display:none}.driving-person-fields{gap:14px 12px}.driving-tabs{justify-content:flex-start}.driving-license-card{margin:16px 8px 0;padding:20px 15px}.driving-license-data{gap:18px 12px}.driving-social-row{gap:28px;padding-top:25px}.driving-status-note{margin:12px 8px 18px}}
-        @media(max-width:420px){.driving-license-data{grid-template-columns:1fr}.driving-license-data .driving-wide-field{grid-column:auto}.driving-person-fields{grid-template-columns:1fr}.driving-breadcrumb{padding:12px 16px;font-size:12px}.driving-search-panel h2{font-size:20px}}
+        /* En móviles se conserva la misma ficha de dos columnas del referente. */
+        @media(max-width:420px){
+          .driving-license-data{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+          .driving-license-data .driving-wide-field{grid-column:1/-1}
+          .driving-person-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+          .driving-person-fields b,.driving-license-data strong{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+          .driving-person-fields small,.driving-license-data small{font-size:10px}
+          .driving-license-card-heading{font-size:14px;flex-wrap:wrap;gap:4px}
+          .driving-license-card-heading>span{font-size:22px}
+          .driving-license-card{padding:18px 12px 18px;margin-left:8px;margin-right:8px}
+          .driving-breadcrumb{padding:12px 16px;font-size:12px}
+          .driving-search-panel h2{font-size:20px}
+          .driving-social-row{gap:clamp(16px,7vw,28px)}
+        }
+        @media(max-width:340px){
+          .driving-license-card{padding-left:9px;padding-right:9px}
+          .driving-license-data{column-gap:8px}
+          .driving-person-fields{column-gap:8px}
+          .driving-license-card-heading{font-size:13px}
+        }
 
       `}</style>
 
