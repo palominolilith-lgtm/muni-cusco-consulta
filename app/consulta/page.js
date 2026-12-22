@@ -125,12 +125,20 @@ export default function ConsultaPage() {
   const [loading, setLoading] = useState(false);
   const [servicioActivo, setServicioActivo] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [tipoFicha, setTipoFicha] = useState("dni");
+  const [valorFicha, setValorFicha] = useState("");
+  const [fichaRegistro, setFichaRegistro] = useState(null);
+  const [fichaError, setFichaError] = useState("");
+  const [fichaLoading, setFichaLoading] = useState(false);
 
   function cambiarTipo(nuevoTipo) {
     setTipo(nuevoTipo);
     setValor("");
     setRegistro(null);
     setError("");
+    setFichaRegistro(null);
+    setFichaError("");
+    setValorFicha("");
   }
 
   async function consultar(e) {
@@ -148,6 +156,8 @@ export default function ConsultaPage() {
       setLoading(true);
       setError("");
       setRegistro(null);
+      setFichaRegistro(null);
+      setFichaError("");
 
       const params = new URLSearchParams({
         tipo,
@@ -178,6 +188,31 @@ export default function ConsultaPage() {
       );
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function consultarFicha(e) {
+    e.preventDefault();
+    const dato = valorFicha.trim();
+    if (!dato) {
+      setFichaError("Ingresa el número solicitado para consultar la ficha.");
+      setFichaRegistro(null);
+      return;
+    }
+    try {
+      setFichaLoading(true);
+      setFichaError("");
+      setFichaRegistro(null);
+      const params = new URLSearchParams({ tipo: tipoFicha, q: dato });
+      const response = await fetch(`/api/consulta?${params.toString()}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.message || "No se encontró una ficha con los datos ingresados.");
+      setFichaRegistro(data.registro);
+    } catch (err) {
+      console.error(err);
+      setFichaError(err.message || "No se pudo consultar la ficha.");
+    } finally {
+      setFichaLoading(false);
     }
   }
 
@@ -652,6 +687,79 @@ export default function ConsultaPage() {
         </div>
 
       </section>
+
+      {/* VERIFICACIÓN COMPLEMENTARIA DE FICHA */}
+      {registro && (
+        <section className="ficha-verification" aria-labelledby="ficha-title">
+          <div className="ficha-heading">
+            <div className="ficha-heading-icon" aria-hidden="true">🏍</div>
+            <div>
+              <span className="ficha-kicker">CONSULTA COMPLEMENTARIA</span>
+              <h2 id="ficha-title">Verificación de ficha de licencia</h2>
+              <p>Consulta los datos de licencia que se encuentran registrados en esta plataforma independiente.</p>
+            </div>
+          </div>
+          <form className="ficha-search" onSubmit={consultarFicha}>
+            <div className="ficha-search-title">
+              <span>CONSULTA DE FICHA TÉCNICA</span>
+              <small>Información de registros disponibles</small>
+            </div>
+            <div className="ficha-controls">
+              <label className="ficha-field">
+                <span>Tipo de búsqueda</span>
+                <select value={tipoFicha} onChange={(e) => { setTipoFicha(e.target.value); setFichaRegistro(null); setFichaError(""); }}>
+                  <option value="dni">DNI</option>
+                  <option value="licencia">Número de licencia</option>
+                </select>
+              </label>
+              <label className="ficha-field ficha-number-field">
+                <span>{tipoFicha === "dni" ? "Número de documento" : "Número de licencia"}</span>
+                <input value={valorFicha} onChange={(e) => setValorFicha(e.target.value)} placeholder={tipoFicha === "dni" ? "Ingrese el número de DNI" : "Ingrese el número de licencia"} autoComplete="off" maxLength={30} />
+              </label>
+              <button className="ficha-search-button" type="submit" disabled={fichaLoading}>
+                {fichaLoading ? "Consultando…" : "Consultar ficha →"}
+              </button>
+            </div>
+            <p className="ficha-disclaimer">Servicio independiente. No pertenece ni está afiliado al MTC ni a otra entidad pública. La consulta muestra únicamente datos existentes en los registros de esta plataforma; no certifica ni sustituye una consulta oficial.</p>
+          </form>
+          {fichaError && <div className="ficha-error" role="alert">{fichaError}</div>}
+          {fichaRegistro && (
+            <div className="ficha-result">
+              <div className="ficha-result-top">
+                <div className="ficha-driver-icon" aria-hidden="true">🏍</div>
+                <div className="ficha-driver">
+                  <span>DATOS DEL TITULAR · REGISTRO DE ESTA PLATAFORMA</span>
+                  <h3>{fichaRegistro.apellidos || fichaRegistro.nombre || "—"}</h3>
+                  <strong>{fichaRegistro.nombres || ""}</strong>
+                  <small>{(fichaRegistro.tipo_documento || (fichaRegistro.dni ? "DNI" : "DOCUMENTO")).toUpperCase()} · {fichaRegistro.numero_documento || fichaRegistro.dni || fichaRegistro.ce || "—"}</small>
+                </div>
+                {fichaRegistro.foto_url && <img className="ficha-photo" src={fichaRegistro.foto_url} alt="Fotografía asociada al registro" />}
+              </div>
+              <div className="ficha-tabs" aria-label="Sección de información">
+                <span className="active">▣ Datos de licencia</span>
+              </div>
+              <div className="ficha-license-card">
+                <div className="ficha-license-title">
+                  <strong>Licencia: {fichaRegistro.clase_categoria || "Sin categoría registrada"}</strong>
+                  <span className={getLicenseStatus(fichaRegistro).vigente ? "ficha-valid" : "ficha-invalid"}>{getLicenseStatus(fichaRegistro).etiqueta}</span>
+                  <span className="ficha-bike-mark" aria-hidden="true">🏍</span>
+                </div>
+                <div className="ficha-data-grid">
+                  <div><small>CLASE Y CATEGORÍA</small><strong>{fichaRegistro.clase_categoria || "—"}</strong></div>
+                  <div><small>NÚMERO DE LICENCIA</small><strong>{fichaRegistro.codigo_licencia || "—"}</strong></div>
+                  <div><small>TIPO DE LICENCIA</small><strong>{fichaRegistro.tipo || "—"}</strong></div>
+                  <div><small>FECHA DE EXPEDICIÓN</small><strong>{formatDate(fichaRegistro.fecha_expedicion)}</strong></div>
+                  <div><small>RESTRICCIONES</small><strong>{fichaRegistro.restricciones || "No consignadas en el registro"}</strong></div>
+                  <div><small>VIGENTE HASTA</small><strong>{formatDate(fichaRegistro.fecha_vencimiento)}</strong></div>
+                  <div className="ficha-wide"><small>FECHA DE REVALIDACIÓN</small><strong>{formatDate(fichaRegistro.fecha_revalidacion)}</strong></div>
+                  <div className="ficha-wide"><small>CÓDIGO DE REGISTRO</small><strong>{fichaRegistro.codigo || "—"}</strong></div>
+                </div>
+                <div className="ficha-source-note">Datos presentados según el registro disponible en esta plataforma. Los campos no registrados se muestran como no disponibles.</div>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* SERVICIOS DIGITALES */}
       <section className="bottom-section" id="servicios">
@@ -1842,6 +1950,47 @@ export default function ConsultaPage() {
           line-height: 1.6;
         }
 
+        /* VERIFICACIÓN COMPLEMENTARIA DE FICHA - DISEÑO INDEPENDIENTE */
+        .ficha-verification { margin-top: 28px; padding: 26px; background: #f0f5fb; border: 1px solid #d6e2ee; border-radius: 4px; color: #172b40; }
+        .ficha-heading { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+        .ficha-heading-icon { width: 54px; height: 54px; flex: 0 0 54px; display: grid; place-items: center; background: #fff; border: 1px solid #d5e1ec; border-radius: 5px; font-size: 27px; }
+        .ficha-kicker { color: #426b91; font-size: 9px; font-weight: 900; letter-spacing: 1.7px; }
+        .ficha-heading h2 { margin: 5px 0; color: #172b40; font-size: 22px; }
+        .ficha-heading p { margin: 0; color: #617487; font-size: 12px; line-height: 1.5; }
+        .ficha-search { padding: 20px; background: #fff; border: 1px solid #dce5ed; box-shadow: 0 3px 10px rgba(25,52,78,.05); }
+        .ficha-search-title { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 15px; color: #3e607f; font-size: 10px; font-weight: 900; letter-spacing: 1.2px; }
+        .ficha-search-title small { color: #8795a2; font-size: 10px; font-weight: 500; letter-spacing: 0; }
+        .ficha-controls { display: grid; grid-template-columns: minmax(150px,.7fr) minmax(220px,1.5fr) auto; align-items: end; gap: 12px; }
+        .ficha-field { display: flex; flex-direction: column; gap: 7px; color: #536a80; font-size: 11px; font-weight: 700; }
+        .ficha-field input,.ficha-field select { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid #cbd8e4; border-radius: 3px; background: #fff; color: #24394d; font: inherit; }
+        .ficha-search-button { min-height: 46px; padding: 0 20px; border: 0; border-radius: 3px; background: #1d6095; color: #fff; font-size: 11px; font-weight: 850; cursor: pointer; white-space: nowrap; }
+        .ficha-search-button:disabled { opacity: .65; cursor: wait; }
+        .ficha-disclaimer { margin: 13px 0 0; color: #778797; font-size: 10px; line-height: 1.55; }
+        .ficha-error { margin-top: 14px; padding: 13px 15px; background: #fff4f2; border: 1px solid #edc9c3; color: #9a2c25; font-size: 12px; }
+        .ficha-result { margin-top: 18px; padding: 20px; background: #fff; border: 1px solid #dce5ed; }
+        .ficha-result-top { display: flex; align-items: center; gap: 18px; padding: 8px 8px 20px; }
+        .ficha-driver-icon { width: 64px; height: 64px; flex: 0 0 64px; display: grid; place-items: center; background: #edf4fa; border-radius: 4px; font-size: 30px; }
+        .ficha-driver { flex: 1; min-width: 0; }
+        .ficha-driver span,.ficha-driver small { display: block; color: #73869a; font-size: 9px; letter-spacing: .8px; }
+        .ficha-driver h3 { margin: 6px 0 2px; color: #172b40; font-size: 20px; }
+        .ficha-driver strong { display: block; color: #334e67; font-size: 14px; }
+        .ficha-driver small { margin-top: 7px; letter-spacing: 0; }
+        .ficha-photo { width: 76px; height: 92px; object-fit: cover; object-position: top; border: 1px solid #d8e0e7; }
+        .ficha-tabs { display: flex; gap: 24px; overflow-x: auto; border-bottom: 1px solid #dce4eb; color: #6b7e90; font-size: 11px; white-space: nowrap; }
+        .ficha-tabs span { padding: 12px 8px; }
+        .ficha-tabs .active { color: #1d6095; border-bottom: 2px solid #1d6095; font-weight: 800; }
+        .ficha-license-card { margin-top: 18px; padding: 20px; border: 1px solid #e1e7ed; border-radius: 4px; }
+        .ficha-license-title { display: flex; align-items: center; gap: 12px; padding-bottom: 15px; border-bottom: 1px solid #e5eaf0; color: #273e53; font-size: 13px; }
+        .ficha-valid { color: #16834c; font-weight: 800; }
+        .ficha-invalid { color: #b33a32; font-weight: 800; }
+        .ficha-bike-mark { margin-left: auto; font-size: 23px; }
+        .ficha-data-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px; }
+        .ficha-data-grid > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px 4px 12px; border-bottom: 1px solid #e7ecf1; }
+        .ficha-data-grid small { color: #8493a1; font-size: 9px; letter-spacing: .8px; }
+        .ficha-data-grid strong { color: #273e53; font-size: 12px; overflow-wrap: anywhere; }
+        .ficha-data-grid .ficha-wide { grid-column: 1/-1; }
+        .ficha-source-note { margin-top: 14px; color: #8493a1; font-size: 9px; line-height: 1.5; }
+
         /* SERVICIOS */
 
         .bottom-section {
@@ -2364,6 +2513,16 @@ export default function ConsultaPage() {
             flex-direction: column;
             padding: 17px 20px;
           }
+          .ficha-verification { padding: 16px; }
+          .ficha-controls { grid-template-columns: 1fr; }
+          .ficha-search-button { width: 100%; }
+          .ficha-search-title { align-items: flex-start; flex-direction: column; }
+          .ficha-result { padding: 12px; }
+          .ficha-license-card { padding: 13px; }
+          .ficha-data-grid { grid-template-columns: 1fr; }
+          .ficha-data-grid .ficha-wide { grid-column: auto; }
+          .ficha-driver h3 { font-size: 16px; }
+          .ficha-photo { width: 62px; height: 78px; }
 
           .bottom-section {
             margin-top: 45px;
