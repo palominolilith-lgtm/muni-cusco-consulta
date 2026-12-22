@@ -688,7 +688,8 @@ export default function ConsultaPage() {
       {/* CONSULTA ADICIONAL DE LICENCIA DE CONDUCIR */}
       <section className="driving-consult-section" id="consulta-conducir">
         <div className="driving-gov-strip"><div className="driving-gov-inner">
-          <strong>CONSULTA DE LICENCIA DE CONDUCIR</strong><span>Servicio de consulta referencial</span>
+          <strong>CONSULTA DE LICENCIA DE CONDUCIR</strong><span>MUNICIPALIDAD
+PROVINCIAL DEL CUSCO</span>
         </div></div>
         <div className="driving-breadcrumb"><span>Inicio</span><b>›</b><span>Consultas</span><b>›</b><strong>Licencia de conducir</strong></div>
         <div className="driving-search-panel">
@@ -703,7 +704,8 @@ export default function ConsultaPage() {
             <label className="driving-privacy"><input type="checkbox" required /><span>He leído y acepto el tratamiento de datos personales.</span></label>
             <button className="driving-submit" type="submit" disabled={licenciaLoading}>{licenciaLoading ? "Consultando..." : "⌕  Buscar"}</button>
           </form>
-          <p className="driving-disclaimer">Consulta referencial basada en los registros disponibles en este portal. No reemplaza la verificación en los canales oficiales del MTC.</p>
+          <p className="driving-disclaimer">Plataforma digital única del Estado Peruano
+</p>
           {licenciaError && <div className="driving-error" role="alert"><strong>No se encontró información</strong><span>{licenciaError}</span></div>}
         </div>
         {licenciaRegistro && <div className="driving-result-wrap" aria-live="polite">
