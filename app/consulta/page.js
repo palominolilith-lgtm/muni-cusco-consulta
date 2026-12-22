@@ -731,10 +731,10 @@ PROVINCIAL DEL CUSCO</span>
               <div><small>Número de licencia</small><strong>{licenciaRegistro.codigo_licencia || "—"}</strong></div>
               <div><small>Tipo de licencia</small><strong>{licenciaRegistro.tipo_licencia || "FÍSICA"}</strong></div>
               <div><small>Fecha de expedición</small><strong>{formatDate(licenciaRegistro.fecha_expedicion)}</strong></div>
-              <div><small>Restricciones</small><strong>{licenciaRegistro.restricciones || "SIN RESTRICCIONES"}</strong></div>
+              <div><small>Restricciones</small><strong>{licenciaRegistro.restricciones || "Sin Restricciones"}</strong></div>
               <div><small>Vigente hasta</small><strong>{formatDate(licenciaRegistro.fecha_vencimiento)}</strong></div>
-              <div className="driving-wide-field"><small>Centro de emisión</small><strong>{licenciaRegistro.centro_emision || "MUNICIPALIDAD PROVINCIAL DEL CUSCO
-"}</strong></div>
+              <div className="driving-wide-field"><small>Centro de emisión</small><strong>{licenciaRegistro.centro_emision || "Municipalidad
+Provincial Del Cusco"}</strong></div>
             </div><div className="driving-social-row" aria-label="Redes sociales"><span>f</span><span>➤</span><span>♥</span><span>in</span><span>◉</span></div>
           </div> : <div className="driving-tab-empty"><strong>{licenciaTab === "papeletas" ? "Papeletas impagas" : licenciaTab.charAt(0).toUpperCase()+licenciaTab.slice(1)}</strong><p>Esta sección no contiene información en los registros disponibles de este portal.</p></div>}
           <div className={`driving-status-note ${estadoConsultaConducir.vigente?"valid":"invalid"}`}><span>{estadoConsultaConducir.vigente?"✓":"!"}</span><div><strong>{estadoConsultaConducir.titulo}</strong><small>{estadoConsultaConducir.mensaje}</small></div></div>
